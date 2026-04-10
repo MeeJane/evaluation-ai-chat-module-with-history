@@ -1,4 +1,6 @@
 from django.shortcuts import render
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
 
 # Create your views here.
 import random
@@ -122,13 +124,17 @@ from .serializers import RegisterSerializer, ChatSerializer
 
 
 # ✅ Register
+@csrf_exempt
 @api_view(["POST"])
 def register_user(request):
-    serializer = RegisterSerializer(data=request.data)
-    if serializer.is_valid():
-        serializer.save()
-        return Response({"message": "User registered successfully"})
-    return Response(serializer.errors)
+    username = request.data.get("username")
+    password = request.data.get("password")
+
+    if User.objects.filter(username=username).exists():
+        return Response({"error": "User exists"}, status=400)
+
+    User.objects.create_user(username=username, password=password)
+    return Response({"message": "Registered"})
 
 
 # ✅ Login
@@ -137,6 +143,7 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 
+@csrf_exempt
 @api_view(["POST"])
 def login_user(request):
     username = request.data.get("username")
@@ -144,43 +151,46 @@ def login_user(request):
 
     user = authenticate(username=username, password=password)
 
-    if user is not None:
-        login(request, user)  # 🔥 THIS LINE IS THE FIX
-        return Response({"message": "Login successful"})
+    if user:
+        return Response({"message": "Login success", "username": username})
 
-    return Response({"error": "Invalid credentials"}, status=401)
+    return Response({"error": "Invalid"}, status=401)
 
 
 # ✅ Send Message
+@csrf_exempt
 @api_view(["POST"])
 def chat_api(request):
-    if not request.user.is_authenticated:
-        return Response({"error": "Login required"}, status=401)
-
-    user = request.user
+    username = request.data.get("username")
     message = request.data.get("message")
 
+    # AI response
     response = generate_ai_response(message)
 
-    chat = ChatMessage.objects.create(user=user, message=message, response=response)
+    # ✅ STORE IN DB
+    ChatMessage.objects.create(username=username, message=message, response=response)
 
-    return Response(
-        {"message": chat.message, "response": chat.response, "is_read": chat.is_read}
-    )
+    return Response({"message": message, "response": response})
 
 
 # ✅ Get History
-@api_view(["GET"])
+@csrf_exempt
+@api_view(["POST"])
 def chat_history(request):
-    if not request.user.is_authenticated:
-        return Response({"error": "Login required"}, status=401)
+    username = request.data.get("username")
 
-    chats = ChatMessage.objects.filter(user=request.user).order_by("created_at")
-    serializer = ChatSerializer(chats, many=True)
-    return Response(serializer.data)
+    chats = ChatMessage.objects.filter(username=username).order_by("created_at")
+
+    data = [
+        {"message": c.message, "response": c.response, "time": c.created_at}
+        for c in chats
+    ]
+
+    return Response(data)
 
 
 # ✅ Mark as Read
+@csrf_exempt
 @api_view(["POST"])
 def mark_read(request):
     if request.user.is_authenticated:
@@ -196,6 +206,7 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 
+@csrf_exempt
 @api_view(["POST"])
 def logout_user(request):
     logout(request)  # 🔥 destroys session

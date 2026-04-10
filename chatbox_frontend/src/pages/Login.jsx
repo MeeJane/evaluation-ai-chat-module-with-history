@@ -2,7 +2,6 @@ import { useState } from "react";
 import api from "../services/api";
 import { useNavigate, Link } from "react-router-dom";
 
-
 function Login() {
     const navigate = useNavigate();
 
@@ -21,10 +20,16 @@ function Login() {
         e.preventDefault();
 
         try {
-            await api.post("login/", form);
+            const res = await api.post("/login/", form);  // ✅ FIX (added /)
+
+            // ✅ STORE USERNAME (VERY IMPORTANT FOR CHAT HISTORY)
+            localStorage.setItem("username", res.data.username);
+
             setError("");
             navigate("/chat");
+
         } catch (err) {
+            console.log(err.response?.data); // ✅ debug
             setError("Invalid username or password");
         }
     };

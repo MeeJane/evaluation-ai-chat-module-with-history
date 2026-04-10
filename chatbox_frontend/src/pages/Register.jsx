@@ -2,7 +2,6 @@ import { useState } from "react";
 import api from "../services/api";
 import { useNavigate, Link } from "react-router-dom";
 
-
 function Register() {
     const navigate = useNavigate();
 
@@ -22,9 +21,9 @@ function Register() {
         e.preventDefault();
 
         try {
-            await api.post("register/", form);
+            const res = await api.post("/register/", form);  // ✅ FIX (added /)
 
-            setMessage("Registration successful ✅");
+            setMessage(res.data.message || "Registration successful ✅");
             setError("");
 
             setTimeout(() => {
@@ -32,7 +31,13 @@ function Register() {
             }, 1000);
 
         } catch (err) {
-            setError("Registration failed ❌");
+            console.log(err.response?.data); // ✅ debug
+
+            setError(
+                err.response?.data?.error ||
+                JSON.stringify(err.response?.data) ||
+                "Registration failed ❌"
+            );
         }
     };
 

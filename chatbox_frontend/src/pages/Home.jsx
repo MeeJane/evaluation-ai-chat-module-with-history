@@ -20,7 +20,10 @@ function Home() {
                     Get instant help, product suggestions, and safe baby care advice.
                 </p>
 
-                <Link to="/chat" className="hero-btn mt-3">
+                <Link
+                    to={localStorage.getItem("username") ? "/chat" : "/login"}
+                    className="hero-btn mt-3"
+                >
                     Start Chat Now
                 </Link>
 

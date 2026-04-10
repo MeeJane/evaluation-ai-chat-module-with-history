@@ -1,8 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import api from "../services/api";
 import { useNavigate } from "react-router-dom";
-import { useRef } from "react";
-
 
 function Chat() {
     const [messages, setMessages] = useState([]);
@@ -10,66 +8,60 @@ function Chat() {
     const [typing, setTyping] = useState(false);
     const chatEndRef = useRef(null);
 
+    const navigate = useNavigate();
+
+    // ✅ get username
+    const username = localStorage.getItem("username");
 
     useEffect(() => {
         chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages, typing]);
 
-
-    // load history
-    const navigate = useNavigate();
-
+    // ✅ load history (NO AUTH)
     useEffect(() => {
-        checkAuth();
+        if (!username) {
+            navigate("/login");
+            return;
+        }
+
+        fetchHistory();
     }, []);
 
-    const checkAuth = async () => {
+    const fetchHistory = async () => {
         try {
-            const res = await api.get("history/");
+            const res = await api.post("/history/", { username }); // ✅ FIX
             setMessages(res.data);
-
-            await api.post("mark-read/");
         } catch (err) {
-            navigate("/login"); // redirect if not logged in
+            console.log(err);
         }
     };
 
-    // const fetchHistory = async () => {
-    //     try {
-    //         const res = await api.get("history/");
-    //         setMessages(res.data);
-
-    //         // mark as read
-    //         await api.post("mark-read/");
-    //     } catch (err) {
-    //         console.log(err);
-    //     }
-    // };
-
-    // send message
+    // ✅ send message
     const sendMessage = async () => {
         if (!input.trim()) return;
 
         const timeNow = new Date().toLocaleTimeString([], {
-            hour: '2-digit',
-            minute: '2-digit'
+            hour: "2-digit",
+            minute: "2-digit",
         });
 
         const userMsg = {
             message: input,
             response: "",
             is_read: false,
-            time: timeNow
+            time: timeNow,
         };
 
-        // add user message first
         setMessages((prev) => [...prev, userMsg]);
 
         setInput("");
         setTyping(true);
 
         try {
-            const res = await api.post("chat/", { message: input });
+            const res = await api.post("/chat/", {
+                username,        // ✅ FIX
+                message: input,
+            });
 
             setTimeout(() => {
                 setTyping(false);
@@ -80,7 +72,7 @@ function Chat() {
                         message: res.data.message,
                         response: res.data.response,
                         is_read: true,
-                        time: timeNow
+                        time: timeNow,
                     },
                 ]);
             }, 1000);
@@ -90,27 +82,25 @@ function Chat() {
             setTyping(false);
         }
     };
-    const handleLogout = async () => {
-        await api.post("logout/");
+
+    // ✅ logout (simple)
+    const handleLogout = () => {
+        localStorage.removeItem("username"); // ✅ FIX
         navigate("/login");
     };
-
 
     return (
         <div className="chat-container">
 
             {/* Header */}
             <div className="chat-header d-flex justify-content-between align-items-center">
-
                 <div className="d-flex align-items-center gap-2">
-
                     <h5 className="mb-0 chat-title">TinyCare AI</h5>
                 </div>
 
                 <button className="logout-btn" onClick={handleLogout}>
                     Logout
                 </button>
-
             </div>
 
             {/* Chat Area */}
@@ -121,17 +111,14 @@ function Chat() {
                         {/* User Message */}
                         <div className="user-msg">
                             <div className="bubble-user">
-
                                 <span>{msg.message}</span>
 
                                 <div className="msg-meta">
                                     <span className="msg-time">{msg.time}</span>
-
                                     <span className={`tick ${msg.is_read ? "read" : ""}`}>
                                         {msg.is_read ? "✔✔" : "✔"}
                                     </span>
                                 </div>
-
                             </div>
                         </div>
 
@@ -139,32 +126,26 @@ function Chat() {
                         {msg.response && (
                             <div className="bot-msg">
                                 <div className="bubble-bot">
-
                                     <span>{msg.response}</span>
-
                                     <div className="msg-time">{msg.time}</div>
-
                                 </div>
                             </div>
                         )}
                     </div>
                 ))}
 
-                {/* Typing Indicator */}
+                {/* Typing */}
                 {typing && (
                     <div className="bot-msg">
-                        <span className="bubble-bot typing">
-                            Typing...
-                        </span>
+                        <span className="bubble-bot typing">Typing...</span>
                     </div>
                 )}
+
                 <div ref={chatEndRef}></div>
             </div>
 
-
             {/* Input */}
             <div className="chat-input">
-
                 <input
                     type="text"
                     placeholder="Type a message..."
@@ -176,7 +157,6 @@ function Chat() {
                 <button className="chat-send-btn" onClick={sendMessage}>
                     ➤
                 </button>
-
             </div>
         </div>
     );

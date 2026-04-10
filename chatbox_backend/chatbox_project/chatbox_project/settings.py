@@ -129,10 +129,7 @@ STATIC_ROOT = BASE_DIR / "staticfiles"  # add
 MEDIA_URL = "/media/"  # add
 MEDIA_ROOT = BASE_DIR / "media"  # add
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5175",
-    "https://*.vercel.app",
-]  # add
+CORS_ALLOW_ALL_ORIGINS = True  # add
 
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
@@ -147,13 +144,6 @@ REST_FRAMEWORK = {
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
-
-CSRF_TRUSTED_ORIGINS = [
-    "http://localhost:5175",
-    "https://*.vercel.app",
-    "https://jafawais0330.pythonanywhere.com",
-]
 
 
 CORS_ALLOW_CREDENTIALS = True
